@@ -70,7 +70,7 @@ The card's title link stretches over the whole card (`after:absolute after:inset
 
 The rich-editor HTML is rendered with `v-html` / `dangerouslySetInnerHTML`. `Post::content` is cast with core's `SanitizedHtml`, which runs `Str::sanitizeHtml()` (Filament's Symfony sanitizer) on every read and stores what was written, so scripts and event handlers never reach a page, whichever endpoint sends it. Keep the cast (sc-1131).
 
-The JSON-LD `<script>` escapes `<` as `<` so a title containing `</script>` cannot break out of it.
+The JSON-LD is built in `BlogController::jsonLd()` and sent as `json_ld` (Article and BreadcrumbList); both stacks print it as is. `JSON_HEX_TAG` escapes `<` and `>`, so a title containing `</script>` cannot break out of the script tag (sc-1198).
 
 ### PHP → TypeScript Contract
 

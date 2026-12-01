@@ -189,6 +189,30 @@ class BlogControllerTest extends TestCase
             );
     }
 
+    /** Built once on the server for both stacks: a title can never close the script tag. */
+    public function test_show_sends_the_json_ld_with_tags_escaped(): void
+    {
+        $category = Category::factory()->create();
+        $post = Post::factory()->published()->create([
+            'category_id' => $category->id,
+            'title' => '</script><script>alert(1)</script>',
+        ]);
+
+        $this->get($post->url())
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('json_ld', 2)
+                ->where('json_ld', function ($blocks) use ($post, $category) {
+                    [$article, $breadcrumbs] = collect($blocks)->all();
+
+                    return ! str_contains($article.$breadcrumbs, '<')
+                        && json_decode($article, true)['headline'] === $post->title
+                        && json_decode($article, true)['@type'] === 'Article'
+                        && array_column(json_decode($breadcrumbs, true)['itemListElement'], 'name') === ['Blog', $category->name, $post->title];
+                })
+            );
+    }
+
     public function test_post_resource_includes_expected_fields(): void
     {
         $author = User::factory()->create();

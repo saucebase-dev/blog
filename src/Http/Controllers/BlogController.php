@@ -134,10 +134,56 @@ class BlogController
             ->get()
             ->map(fn (Post $p) => PostData::fromPost($p));
 
+        $data = PostData::fromPost($post, content: $post->content);
+
         return Inertia::render('Blog::Show', [
-            'post' => PostData::fromPost($post, content: $post->content),
+            'post' => $data,
             'related' => $related,
             'preview' => $preview,
+            'json_ld' => $this->jsonLd($post, $data),
         ])->withSSR();
+    }
+
+    /**
+     * The Article and BreadcrumbList blocks, ready to print. Built here once for both
+     * stacks: JSON_HEX_TAG escapes `<` and `>`, so a title holding `</script>` cannot
+     * end the script tag the page prints them in.
+     *
+     * @return list<string>
+     */
+    private function jsonLd(Post $post, PostData $data): array
+    {
+        $article = array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'Article',
+            'headline' => $data->title,
+            'description' => $data->excerpt,
+            'image' => $data->cover_url ?: null,
+            'datePublished' => $data->published_at,
+            'dateModified' => $data->updated_at,
+            'author' => $post->author ? ['@type' => 'Person', 'name' => $post->author->name] : null,
+            'url' => $data->url,
+        ], fn ($value) => $value !== null);
+
+        // The same trail as the visible breadcrumbs, which search results can show in place of the URL.
+        $crumbs = [
+            ['name' => __('Blog'), 'item' => route('blog.index')],
+            ...($post->category ? [['name' => $post->category->name, 'item' => route('blog.category', $post->category->slug)]] : []),
+            ['name' => $data->title, 'item' => $data->url],
+        ];
+
+        $breadcrumbs = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => array_map(
+                fn (array $crumb, int $index) => ['@type' => 'ListItem', 'position' => $index + 1, ...$crumb],
+                $crumbs,
+                array_keys($crumbs),
+            ),
+        ];
+
+        $flags = JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR;
+
+        return [json_encode($article, $flags), json_encode($breadcrumbs, $flags)];
     }
 }

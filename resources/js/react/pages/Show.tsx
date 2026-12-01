@@ -20,52 +20,12 @@ interface ShowProps {
     related: Modules.Blog.Data.PostData[];
     /** An admin viewing a post that is not public yet. */
     preview: boolean;
+    /** Article and BreadcrumbList, built and escaped on the server. */
+    json_ld: string[];
 }
 
-// `<` is escaped so a title containing a closing script tag cannot end the
-// JSON-LD block.
-const toJsonLd = (data: object) =>
-    JSON.stringify(data).replaceAll('<', String.raw`\u003c`);
-
-export default function Show({ post, related, preview }: ShowProps) {
+export default function Show({ post, related, preview, json_ld }: ShowProps) {
     const t = useT();
-
-    const jsonLd = {
-        '@context': 'https://schema.org',
-        '@type': 'Article',
-        headline: post.title,
-        description: post.excerpt ?? undefined,
-        image: post.cover_url || undefined,
-        datePublished: post.published_at ?? undefined,
-        dateModified: post.updated_at ?? undefined,
-        author: post.author
-            ? { '@type': 'Person', name: post.author.name }
-            : undefined,
-        url: post.url,
-    };
-
-    // The same trail as the visible breadcrumbs, which search results can show
-    // in place of the raw URL.
-    const breadcrumbJsonLd = {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-            { name: t('Blog'), item: route('blog.index') },
-            ...(post.category
-                ? [
-                      {
-                          name: post.category.name,
-                          item: route('blog.category', post.category.slug),
-                      },
-                  ]
-                : []),
-            { name: post.title, item: post.url },
-        ].map((crumb, index) => ({
-            '@type': 'ListItem',
-            position: index + 1,
-            ...crumb,
-        })),
-    };
 
     return (
         <SiteLayout
@@ -89,18 +49,13 @@ export default function Show({ post, related, preview }: ShowProps) {
                         content={post.author.name}
                     />
                 )}
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{
-                        __html: toJsonLd(jsonLd),
-                    }}
-                />
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{
-                        __html: toJsonLd(breadcrumbJsonLd),
-                    }}
-                />
+                {json_ld.map((block, index) => (
+                    <script
+                        key={index}
+                        type="application/ld+json"
+                        dangerouslySetInnerHTML={{ __html: block }}
+                    />
+                ))}
             </Head>
             <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-28">
                 {preview && (

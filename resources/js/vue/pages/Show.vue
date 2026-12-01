@@ -8,69 +8,20 @@ import {
     BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import SiteLayout from '@/layouts/SiteLayout.vue';
-import { trans } from 'laravel-vue-i18n';
 import { Head, Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
 
 import PostCard from '../components/PostCard.vue';
 import PostMeta from '../components/PostMeta.vue';
 import PostCategory from '../components/PostCategory.vue';
 import PostTags from '../components/PostTags.vue';
-const props = defineProps<{
+defineProps<{
     post: Modules.Blog.Data.PostData;
     related: Modules.Blog.Data.PostData[];
     /** An admin viewing a post that is not public yet. */
     preview: boolean;
+    /** Article and BreadcrumbList, built and escaped on the server. */
+    json_ld: string[];
 }>();
-
-// Inertia's Head renders text children but drops v-html. `<` is escaped so a
-// title containing a closing script tag cannot end the JSON-LD block.
-const toJsonLd = (data: object) =>
-    JSON.stringify(data).replaceAll('<', String.raw`\u003c`);
-
-const jsonLd = computed(() =>
-    toJsonLd({
-        '@context': 'https://schema.org',
-        '@type': 'Article',
-        headline: props.post.title,
-        description: props.post.excerpt ?? undefined,
-        image: props.post.cover_url || undefined,
-        datePublished: props.post.published_at ?? undefined,
-        dateModified: props.post.updated_at ?? undefined,
-        author: props.post.author
-            ? { '@type': 'Person', name: props.post.author.name }
-            : undefined,
-        url: props.post.url,
-    }),
-);
-
-// The same trail as the visible breadcrumbs, which search results can show in
-// place of the raw URL.
-const breadcrumbJsonLd = computed(() =>
-    toJsonLd({
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-            { name: trans('Blog'), item: route('blog.index') },
-            ...(props.post.category
-                ? [
-                      {
-                          name: props.post.category.name,
-                          item: route(
-                              'blog.category',
-                              props.post.category.slug,
-                          ),
-                      },
-                  ]
-                : []),
-            { name: props.post.title, item: props.post.url },
-        ].map((crumb, index) => ({
-            '@type': 'ListItem',
-            position: index + 1,
-            ...crumb,
-        })),
-    }),
-);
 </script>
 
 <template>
@@ -93,12 +44,14 @@ const breadcrumbJsonLd = computed(() =>
                 property="article:author"
                 :content="post.author.name"
             />
-            <component :is="'script'" type="application/ld+json">{{
-                jsonLd
-            }}</component>
-            <component :is="'script'" type="application/ld+json">{{
-                breadcrumbJsonLd
-            }}</component>
+            <!-- Head renders text children but drops v-html. -->
+            <component
+                :is="'script'"
+                v-for="(block, index) in json_ld"
+                :key="index"
+                type="application/ld+json"
+                >{{ block }}</component
+            >
         </Head>
         <main class="mx-auto w-full max-w-3xl flex-1 px-6 py-28">
             <p

@@ -9,6 +9,9 @@
 
 </div>
 
+> [!TIP]
+> **Full documentation:** [docs.saucebase.dev/modules/blog](https://docs.saucebase.dev/modules/blog/)
+
 A Laravel blog for Saucebase: posts, categories, tags, RSS and SEO, managed from the admin, on Vue or React.
 
 A module for [Saucebase](https://github.com/saucebase-dev/saucebase), the AI-ready Laravel SaaS kit. Modules are Composer packages you add to a Saucebase app; once installed, the code is yours to change.
@@ -71,7 +74,19 @@ The module ships `LatestPostsSection` for this. To show it, use core's `home::co
    }
    ```
 
-2. Add `components/HomeLatestPosts`, next to `LatestPostsSection`:
+2. Give the new prop a type. Replace the commented-out example in `types/page-props.d.ts` with:
+
+   ```ts
+   declare module '@inertiajs/core' {
+       interface PageProps {
+           blog?: { home?: Modules.Blog.Data.PostData[] | null };
+       }
+   }
+
+   export {};
+   ```
+
+3. Add `components/HomeLatestPosts`, next to `LatestPostsSection`:
 
    ```vue
    <!-- Vue: components/HomeLatestPosts.vue -->
@@ -100,7 +115,7 @@ The module ships `LatestPostsSection` for this. To show it, use core's `home::co
    }
    ```
 
-3. Register it inside `setup()` in the module's `app` entry. A lower `order` renders first; billing's pricing example uses `10`. Use your stack's alias, `@saucebase/vue` or `@saucebase/react`:
+4. Register it inside `setup()` in the module's `app` entry. A lower `order` renders first; billing's pricing example uses `10`. Use your stack's alias, `@saucebase/vue` or `@saucebase/react`:
 
    ```ts
    import { registerGlobalComponent } from '@saucebase/<stack>/lib/globalComponents';

@@ -1,6 +1,6 @@
 // Uncomment to add shared Inertia page props from this module.
 // Augmentations here are auto-picked up when the module is enabled (no core edits needed).
-// See docs: architecture/module-system#typescript-page-props
+// See docs: https://docs.saucebase.dev/core/frontend/#shared-page-props
 
 // declare module '@inertiajs/core' {
 //   interface PageProps {

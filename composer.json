@@ -23,7 +23,7 @@
     "rich-text-editor",
     "scheduled-posts"
   ],
-  "homepage": "https://saucebase-dev.github.io/docs/modules/blog/",
+  "homepage": "https://docs.saucebase.dev/modules/blog/",
   "type": "saucebase-module",
   "license": "MIT",
   "version": "v3.5.1",
